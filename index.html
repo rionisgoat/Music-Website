@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RION</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg:#0A0A0C;
+    --surface:#15151A;
+    --surface-2:#1C1C23;
+    --line:#26262E;
+    --text:#F2F1F5;
+    --muted:#8C8B99;
+    --muted-2:#5E5D68;
+    --accent:#9B8CFF;
+    --accent-soft:#C9C2FF;
+    --accent-dim:rgba(155,140,255,0.14);
+    --danger:#FF6B6B;
+    --radius:14px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;cursor:pointer;}
+  input, textarea, select{font-family:inherit;}
+
+  /* ---------- layout shells ---------- */
+  #app{max-width:1080px;margin:0 auto;padding:0 28px;}
+  @media (max-width:640px){ #app{padding:0 18px;} }
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:50;
+    background:rgba(10,10,12,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1080px;margin:0 auto;padding:18px 28px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  @media (max-width:640px){ .topbar-inner{padding:16px 18px;} }
+  .logo{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;font-size:20px;letter-spacing:0.5px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .logo .bars{display:flex;align-items:center;gap:2px;height:16px;}
+  .logo .bar{width:3px;background:var(--accent);border-radius:1px;animation:eq 1.1s ease-in-out infinite;}
+  .logo .bar:nth-child(1){height:6px;animation-delay:0s;}
+  .logo .bar:nth-child(2){height:14px;animation-delay:0.15s;}
+  .logo .bar:nth-child(3){height:9px;animation-delay:0.3s;}
+  .logo .bar:nth-child(4){height:16px;animation-delay:0.45s;}
+  @keyframes eq{0%,100%{transform:scaleY(0.5);}50%{transform:scaleY(1);}}
+  @media (prefers-reduced-motion:reduce){ .logo .bar{animation:none;} }
+
+  .navlinks{display:flex;gap:28px;font-size:14px;color:var(--muted);}
+  .navlinks a:hover{color:var(--text);}
+  @media (max-width:640px){ .navlinks{display:none;} }
+
+  .editbtn{
+    border:1px solid var(--line);background:var(--surface);
+    color:var(--text);padding:8px 16px;border-radius:999px;
+    font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;
+    transition:border-color .15s,background .15s;
+  }
+  .editbtn:hover{border-color:var(--accent);}
+  .editbtn.active{background:var(--accent);color:#0A0A0C;border-color:var(--accent);}
+
+  /* ---------- hero ---------- */
+  .hero{padding:96px 0 64px;}
+  @media (max-width:640px){ .hero{padding:56px 0 40px;} }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent-soft);
+    letter-spacing:2px;text-transform:uppercase;margin-bottom:18px;display:block;
+  }
+  .hero h1{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:clamp(48px,9vw,96px);line-height:0.95;margin:0 0 20px;
+    letter-spacing:-2px;
+  }
+  .hero p.tagline{
+    font-size:18px;color:var(--muted);max-width:520px;line-height:1.6;margin:0 0 28px;
+  }
+  .role-tags{display:flex;gap:10px;flex-wrap:wrap;}
+  .role-tag{
+    font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--accent-soft);
+    border:1px solid var(--line);padding:6px 12px;border-radius:999px;background:var(--surface);
+  }
+
+  /* ---------- sections ---------- */
+  section.block{padding:64px 0;border-top:1px solid var(--line);}
+  .block-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:32px;gap:16px;flex-wrap:wrap;}
+  .block-title{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:600;margin:0;}
+  .block-count{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted-2);}
+
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  @media (max-width:900px){ .grid{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:560px){ .grid{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s, transform .15s;
+  }
+  .card:hover{border-color:#36363f;}
+  .card .thumb{
+    width:100%;aspect-ratio:1/1;background:var(--surface-2);object-fit:cover;display:block;
+  }
+  .card .thumb.placeholder{display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:12px;font-family:'JetBrains Mono',monospace;}
+  .card .body{padding:14px 16px 16px;}
+  .card .title{font-weight:600;font-size:15px;margin:0 0 4px;}
+  .card .sub{font-size:12.5px;color:var(--muted);margin:0;line-height:1.5;}
+  .card .meta{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted-2);margin-top:8px;}
+  .card .linkrow{margin-top:12px;}
+  .card .linkrow a{font-size:12.5px;color:var(--accent-soft);border-bottom:1px solid transparent;}
+  .card .linkrow a:hover{border-bottom-color:var(--accent-soft);}
+
+  audio{width:100%;display:block;margin-top:10px;height:32px;}
+  audio::-webkit-media-controls-panel{background-color:var(--surface-2);}
+
+  /* card edit overlay */
+  .card{position:relative;}
+  .card-tools{
+    position:absolute;top:8px;right:8px;display:none;gap:6px;
+  }
+  .editing .card-tools{display:flex;}
+  .card-tools button{
+    width:28px;height:28px;border-radius:8px;border:1px solid var(--line);
+    background:rgba(10,10,12,0.85);color:var(--text);font-size:13px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .card-tools button:hover{border-color:var(--accent);}
+  .card-tools button.del:hover{border-color:var(--danger);color:var(--danger);}
+
+  .add-card{
+    border:1px dashed var(--line);border-radius:var(--radius);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--muted);min-height:180px;gap:8px;font-size:13px;
+    background:transparent;
+  }
+  .add-card:hover{border-color:var(--accent);color:var(--accent-soft);}
+  .add-card .plus{font-size:24px;font-family:'Space Grotesk',sans-serif;}
+
+  .empty-note{color:var(--muted-2);font-size:13px;font-family:'JetBrains Mono',monospace;}
+
+  /* ---------- footer ---------- */
+  footer{padding:48px 0 64px;border-top:1px solid var(--line);}
+  .footer-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;}
+  .socials{display:flex;gap:18px;}
+  .socials a{font-size:13px;color:var(--muted);}
+  .socials a:hover{color:var(--accent-soft);}
+  .copyline{font-size:12px;color:var(--muted-2);font-family:'JetBrains Mono',monospace;}
+
+  /* ---------- DASHBOARD ---------- */
+  #dashboard{display:none;}
+  #dashboard.show{display:block;}
+  #site{display:block;}
+  #site.hide{display:none;}
+
+  .dash-header{padding:36px 0 8px;}
+  .dash-title{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:600;margin:0 0 6px;}
+  .dash-sub{color:var(--muted);font-size:14px;margin:0 0 24px;}
+
+  .tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:28px;flex-wrap:wrap;}
+  .tab{
+    padding:10px 4px;margin-right:18px;font-size:14px;color:var(--muted);
+    border-bottom:2px solid transparent;cursor:pointer;
+  }
+  .tab.active{color:var(--text);border-bottom-color:var(--accent);}
+
+  .dash-panel{display:none;}
+  .dash-panel.active{display:block;}
+
+  .row-list{display:flex;flex-direction:column;gap:10px;margin-bottom:24px;}
+  .row-item{
+    display:flex;align-items:center;gap:14px;background:var(--surface);
+    border:1px solid var(--line);border-radius:12px;padding:10px 14px;
+  }
+  .row-item img{width:42px;height:42px;border-radius:8px;object-fit:cover;background:var(--surface-2);flex-shrink:0;}
+  .row-item .ph{width:42px;height:42px;border-radius:8px;background:var(--surface-2);flex-shrink:0;}
+  .row-item .info{flex:1;min-width:0;}
+  .row-item .info .t{font-size:14px;font-weight:500;}
+  .row-item .info .s{font-size:12px;color:var(--muted-2);}
+  .row-item .actions{display:flex;gap:6px;flex-shrink:0;}
+  .row-item .actions button{
+    border:1px solid var(--line);background:var(--surface-2);color:var(--text);
+    border-radius:8px;padding:6px 10px;font-size:12px;
+  }
+  .row-item .actions button:hover{border-color:var(--accent);}
+  .row-item .actions button.del:hover{border-color:var(--danger);color:var(--danger);}
+
+  .btn-primary{
+    background:var(--accent);color:#0A0A0C;border:none;border-radius:999px;
+    padding:11px 20px;font-size:13.5px;font-weight:600;
+  }
+  .btn-primary:hover{background:var(--accent-soft);}
+  .btn-ghost{
+    background:transparent;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:10px 18px;font-size:13.5px;
+  }
+  .btn-ghost:hover{color:var(--text);border-color:#3a3a44;}
+
+  .form-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;margin-bottom:24px;
+  }
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media (max-width:640px){ .form-grid{grid-template-columns:1fr;} }
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  .field input, .field textarea{
+    background:var(--bg);border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;color:var(--text);font-size:14px;outline:none;
+  }
+  .field input:focus, .field textarea:focus{border-color:var(--accent);}
+  .field textarea{resize:vertical;min-height:64px;}
+  .field .hint{font-size:11px;color:var(--muted-2);}
+  .form-actions{display:flex;gap:10px;margin-top:6px;}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);
+    background:var(--surface-2);border:1px solid var(--line);color:var(--text);
+    padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;
+    transition:opacity .2s, transform .2s; pointer-events:none; z-index:200;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .loading-row{color:var(--muted-2);font-size:13px;font-family:'JetBrains Mono',monospace;padding:20px 0;}
+
+  .back-to-site{display:flex;align-items:center;gap:8px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="logo">
+      <span class="bars"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></span>
+      RION
+    </div>
+    <div class="navlinks" id="navlinks">
+      <a href="#songs">Songs</a>
+      <a href="#art">Art</a>
+      <a href="#gaming">Gaming</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <button class="editbtn" id="editToggle">✎ Edit site</button>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- ============= PUBLIC SITE ============= -->
+  <div id="site">
+    <section class="hero">
+      <span class="eyebrow">Musician · Artist · Gamer</span>
+      <h1 class="display" id="heroName">RION</h1>
+      <p class="tagline" id="heroTagline">Loading...</p>
+      <div class="role-tags" id="roleTags"></div>
+    </section>
+
+    <section class="block" id="songs">
+      <div class="block-head">
+        <h2 class="block-title">Songs</h2>
+        <span class="block-count mono" id="songsCount"></span>
+      </div>
+      <div class="grid" id="songsGrid"></div>
+    </section>
+
+    <section class="block" id="art">
+      <div class="block-head">
+        <h2 class="block-title">Art &amp; Illustrations</h2>
+        <span class="block-count mono" id="artCount"></span>
+      </div>
+      <div class="grid" id="artGrid"></div>
+    </section>
+
+    <section class="block" id="gaming">
+      <div class="block-head">
+        <h2 class="block-title">Gaming</h2>
+        <span class="block-count mono" id="gamingCount"></span>
+      </div>
+      <div class="grid" id="gamingGrid"></div>
+    </section>
+
+    <footer id="contact">
+      <div class="footer-row">
+        <span class="copyline" id="copyline">© RION</span>
+        <div class="socials" id="socialsRow"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ============= DASHBOARD ============= -->
+  <div id="dashboard">
+    <div class="dash-header">
+      <h2 class="dash-title">Dashboard</h2>
+      <p class="dash-sub">Add, edit or remove anything on your site. Changes save automatically and show up right away.</p>
+      <div class="back-to-site" style="margin-bottom:8px;">
+        <button class="btn-ghost" id="backToSite">← Back to site</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="profile">Profile</div>
+      <div class="tab" data-tab="songs">Songs</div>
+      <div class="tab" data-tab="art">Art</div>
+      <div class="tab" data-tab="gaming">Gaming</div>
+    </div>
+
+    <!-- PROFILE PANEL -->
+    <div class="dash-panel active" id="panel-profile">
+      <div class="form-card">
+        <div class="form-grid">
+          <div class="field">
+            <label>Display name</label>
+            <input type="text" id="p_name" placeholder="RION">
+          </div>
+          <div class="field">
+            <label>Footer copyright text</label>
+            <input type="text" id="p_copy" placeholder="© RION">
+          </div>
+          <div class="field full">
+            <label>Tagline (shown under your name)</label>
+            <textarea id="p_tagline" placeholder="A few words about what you do"></textarea>
+          </div>
+          <div class="field full">
+            <label>Role tags — separate with commas</label>
+            <input type="text" id="p_tags" placeholder="Songwriter, Illustrator, Streamer">
+          </div>
+          <div class="field full">
+            <label>Social links — one per line, format: Label, https://link</label>
+            <textarea id="p_socials" placeholder="Instagram, https://instagram.com/you&#10;YouTube, https://youtube.com/you"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" id="saveProfile">Save profile</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SONGS PANEL -->
+    <div class="dash-panel" id="panel-songs">
+      <div class="row-list" id="songsRowList"></div>
+      <button class="btn-ghost" id="addSongBtn">+ Add a song</button>
+      <div id="songFormHolder"></div>
+    </div>
+
+    <!-- ART PANEL -->
+    <div class="dash-panel" id="panel-art">
+      <div class="row-list" id="artRowList"></div>
+      <button class="btn-ghost" id="addArtBtn">+ Add artwork</button>
+      <div id="artFormHolder"></div>
+    </div>
+
+    <!-- GAMING PANEL -->
+    <div class="dash-panel" id="panel-gaming">
+      <div class="row-list" id="gamingRowList"></div>
+      <button class="btn-ghost" id="addGamingBtn">+ Add gaming item</button>
+      <div id="gamingFormHolder"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== DATA LAYER ===================== */
+const KEYS = { profile:'rion_profile', songs:'rion_songs', art:'rion_art', gaming:'rion_gaming' };
+
+const DEFAULTS = {
+  profile: {
+    name: 'RION',
+    tagline: 'I make songs, draw things, and disappear into games for way too long. This is where it all lives.',
+    tags: 'Songwriter, Illustrator, Gamer',
+    copy: '© RION',
+    socials: 'Instagram, https://instagram.com\nYouTube, https://youtube.com\nSpotify, https://spotify.com'
+  },
+  songs: [],
+  art: [],
+  gaming: []
+};
+
+async function storageGet(key, fallback){
+  try{
+    const res = await window.storage.get(key, false);
+    if(res && res.value) return JSON.parse(res.value);
+    return fallback;
+  }catch(e){
+    return fallback;
+  }
+}
+async function storageSet(key, value){
+  try{
+    await window.storage.set(key, JSON.stringify(value), false);
+    return true;
+  }catch(e){
+    console.error('storage set failed', e);
+    return false;
+  }
+}
+
+let state = { profile: DEFAULTS.profile, songs: [], art: [], gaming: [] };
+
+function uid(){ return 'id_' + Math.random().toString(36).slice(2,10); }
+
+/* ===================== TOAST ===================== */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ===================== RENDER: PUBLIC SITE ===================== */
+function renderProfile(){
+  document.getElementById('heroName').textContent = state.profile.name || 'RION';
+  document.getElementById('heroTagline').textContent = state.profile.tagline || '';
+  document.getElementById('copyline').textContent = state.profile.copy || '© RION';
+
+  const tagsWrap = document.getElementById('roleTags');
+  tagsWrap.innerHTML = '';
+  (state.profile.tags || '').split(',').map(s=>s.trim()).filter(Boolean).forEach(tag=>{
+    const el = document.createElement('span');
+    el.className = 'role-tag';
+    el.textContent = tag;
+    tagsWrap.appendChild(el);
+  });
+
+  const socialsRow = document.getElementById('socialsRow');
+  socialsRow.innerHTML = '';
+  (state.profile.socials || '').split('\n').forEach(line=>{
+    const parts = line.split(',');
+    if(parts.length < 2) return;
+    const label = parts[0].trim();
+    const url = parts.slice(1).join(',').trim();
+    if(!label || !url) return;
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel='noopener';
+    a.textContent = label;
+    socialsRow.appendChild(a);
+  });
+}
+
+function placeholderThumb(label){
+  const div = document.createElement('div');
+  div.className = 'thumb placeholder';
+  div.textContent = label;
+  return div;
+}
+
+function renderSongs(){
+  const grid = document.getElementById('songsGrid');
+  grid.innerHTML = '';
+  document.getElementById('songsCount').textContent = state.songs.length + ' track' + (state.songs.length===1?'':'s');
+
+  state.songs.forEach(item=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    let thumbEl;
+    if(item.coverUrl){
+      thumbEl = document.createElement('img');
+      thumbEl.className = 'thumb'; thumbEl.src = item.coverUrl; thumbEl.alt = item.title;
+    } else {
+      thumbEl = placeholderThumb('NO COVER');
+    }
+    card.appendChild(thumbEl);
+
+    const body = document.createElement('div');
+    body.className = 'body';
+    body.innerHTML = `
+      <p class="title">${escapeHtml(item.title || 'Untitled')}</p>
+      <p class="sub">${escapeHtml(item.subtitle || '')}</p>
+      ${item.year ? `<div class="meta">${escapeHtml(item.year)}</div>` : ''}
+    `;
+    if(item.audioUrl){
+      const audio = document.createElement('audio');
+      audio.controls = true; audio.src = item.audioUrl; audio.preload='none';
+      body.appendChild(audio);
+    }
+    if(item.externalLink){
+      const row = document.createElement('div');
+      row.className = 'linkrow';
+      row.innerHTML = `<a href="${escapeAttr(item.externalLink)}" target="_blank" rel="noopener">Listen externally →</a>`;
+      body.appendChild(row);
+    }
+    card.appendChild(body);
+
+    const tools = document.createElement('div');
+    tools.className = 'card-tools';
+    tools.innerHTML = `<button class="edit" title="Edit">✎</button><button class="del" title="Delete">🗑</button>`;
+    tools.querySelector('.edit').onclick = ()=>openItemForm('songs', item.id);
+    tools.querySelector('.del').onclick = ()=>deleteItem('songs', item.id);
+    card.appendChild(tools);
+
+    grid.appendChild(card);
+  });
+
+  const addCard = document.createElement('button');
+  addCard.className = 'add-card';
+  addCard.innerHTML = `<span class="plus">+</span><span>Add a song</span>`;
+  addCard.onclick = ()=>{ goToDashboard('songs'); openItemForm('songs', null); };
+  grid.appendChild(addCard);
+}
+
+function renderArt(){
+  const grid = document.getElementById('artGrid');
+  grid.innerHTML = '';
+  document.getElementById('artCount').textContent = state.art.length + ' piece' + (state.art.length===1?'':'s');
+
+  state.art.forEach(item=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    let thumbEl;
+    if(item.imageUrl){
+      thumbEl = document.createElement('img');
+      thumbEl.className = 'thumb'; thumbEl.src = item.imageUrl; thumbEl.alt = item.title;
+    } else {
+      thumbEl = placeholderThumb('NO IMAGE');
+    }
+    card.appendChild(thumbEl);
+
+    const body = document.createElement('div');
+    body.className = 'body';
+    body.innerHTML = `
+      <p class="title">${escapeHtml(item.title || 'Untitled')}</p>
+      <p class="sub">${escapeHtml(item.medium || '')}</p>
+      ${item.year ? `<div class="meta">${escapeHtml(item.year)}</div>` : ''}
+    `;
+    card.appendChild(body);
+
+    const tools = document.createElement('div');
+    tools.className = 'card-tools';
+    tools.innerHTML = `<button class="edit" title="Edit">✎</button><button class="del" title="Delete">🗑</button>`;
+    tools.querySelector('.edit').onclick = ()=>openItemForm('art', item.id);
+    tools.querySelector('.del').onclick = ()=>deleteItem('art', item.id);
+    card.appendChild(tools);
+
+    grid.appendChild(card);
+  });
+
+  const addCard = document.createElement('button');
+  addCard.className = 'add-card';
+  addCard.innerHTML = `<span class="plus">+</span><span>Add artwork</span>`;
+  addCard.onclick = ()=>{ goToDashboard('art'); openItemForm('art', null); };
+  grid.appendChild(addCard);
+}
+
+function renderGaming(){
+  const grid = document.getElementById('gamingGrid');
+  grid.innerHTML = '';
+  document.getElementById('gamingCount').textContent = state.gaming.length + ' item' + (state.gaming.length===1?'':'s');
+
+  state.gaming.forEach(item=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    let thumbEl;
+    if(item.imageUrl){
+      thumbEl = document.createElement('img');
+      thumbEl.className = 'thumb'; thumbEl.src = item.imageUrl; thumbEl.alt = item.title;
+    } else {
+      thumbEl = placeholderThumb('NO IMAGE');
+    }
+    card.appendChild(thumbEl);
+
+    const body = document.createElement('div');
+    body.className = 'body';
+    body.innerHTML = `
+      <p class="title">${escapeHtml(item.title || 'Untitled')}</p>
+      <p class="sub">${escapeHtml(item.platform || '')}</p>
+      ${item.description ? `<p class="sub" style="margin-top:6px;">${escapeHtml(item.description)}</p>` : ''}
+    `;
+    if(item.link){
+      const row = document.createElement('div');
+      row.className = 'linkrow';
+      row.innerHTML = `<a href="${escapeAttr(item.link)}" target="_blank" rel="noopener">View →</a>`;
+      body.appendChild(row);
+    }
+    card.appendChild(body);
+
+    const tools = document.createElement('div');
+    tools.className = 'card-tools';
+    tools.innerHTML = `<button class="edit" title="Edit">✎</button><button class="del" title="Delete">🗑</button>`;
+    tools.querySelector('.edit').onclick = ()=>openItemForm('gaming', item.id);
+    tools.querySelector('.del').onclick = ()=>deleteItem('gaming', item.id);
+    card.appendChild(tools);
+
+    grid.appendChild(card);
+  });
+
+  const addCard = document.createElement('button');
+  addCard.className = 'add-card';
+  addCard.innerHTML = `<span class="plus">+</span><span>Add gaming item</span>`;
+  addCard.onclick = ()=>{ goToDashboard('gaming'); openItemForm('gaming', null); };
+  grid.appendChild(addCard);
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function escapeAttr(str){ return escapeHtml(str); }
+
+function renderSite(){
+  renderProfile();
+  renderSongs();
+  renderArt();
+  renderGaming();
+}
+
+/* ===================== DASHBOARD ROW LISTS ===================== */
+function renderDashboardLists(){
+  renderRowList('songs', document.getElementById('songsRowList'), it => it.title || 'Untitled', it => it.subtitle || '', it => it.coverUrl);
+  renderRowList('art', document.getElementById('artRowList'), it => it.title || 'Untitled', it => it.medium || '', it => it.imageUrl);
+  renderRowList('gaming', document.getElementById('gamingRowList'), it => it.title || 'Untitled', it => it.platform || '', it => it.imageUrl);
+}
+
+function renderRowList(section, container, titleFn, subFn, imgFn){
+  container.innerHTML = '';
+  const list = state[section];
+  if(list.length === 0){
+    const note = document.createElement('div');
+    note.className = 'empty-note';
+    note.textContent = 'Nothing here yet.';
+    container.appendChild(note);
+    return;
+  }
+  list.forEach(item=>{
+    const row = document.createElement('div');
+    row.className = 'row-item';
+    const imgUrl = imgFn(item);
+    const imgHtml = imgUrl ? `<img src="${escapeAttr(imgUrl)}">` : `<div class="ph"></div>`;
+    row.innerHTML = `
+      ${imgHtml}
+      <div class="info">
+        <div class="t">${escapeHtml(titleFn(item))}</div>
+        <div class="s">${escapeHtml(subFn(item))}</div>
+      </div>
+      <div class="actions">
+        <button class="edit">Edit</button>
+        <button class="del">Delete</button>
+      </div>
+    `;
+    row.querySelector('.edit').onclick = ()=>openItemForm(section, item.id);
+    row.querySelector('.del').onclick = ()=>deleteItem(section, item.id);
+    container.appendChild(row);
+  });
+}
+
+/* ===================== ITEM FORMS ===================== */
+const FORM_FIELDS = {
+  songs: [
+    { key:'title', label:'Song title', type:'text', placeholder:'Midnight Drive', full:false },
+    { key:'subtitle', label:'Short description', type:'text', placeholder:'feat. someone / mood / genre', full:false },
+    { key:'year', label:'Year', type:'text', placeholder:'2025', full:false },
+    { key:'coverUrl', label:'Cover image link', type:'text', placeholder:'https://...', full:false, hint:'Paste a link to an image (Imgur, Drive, etc).' },
+    { key:'audioUrl', label:'Direct audio file link (optional)', type:'text', placeholder:'https://.../song.mp3', full:true, hint:'A direct .mp3 / .wav link will play right on the card.' },
+    { key:'externalLink', label:'External listen link (optional)', type:'text', placeholder:'https://open.spotify.com/...', full:true, hint:'Spotify, SoundCloud, YouTube — anywhere people can stream it.' }
+  ],
+  art: [
+    { key:'title', label:'Artwork title', type:'text', placeholder:'Neon Alley', full:false },
+    { key:'medium', label:'Medium', type:'text', placeholder:'Digital painting / Pencil / Pixel art', full:false },
+    { key:'year', label:'Year', type:'text', placeholder:'2025', full:false },
+    { key:'imageUrl', label:'Image link', type:'text', placeholder:'https://...', full:true, hint:'Paste a direct link to the image file.' }
+  ],
+  gaming: [
+    { key:'title', label:'Title', type:'text', placeholder:'Speedrun: Hollow Knight', full:false },
+    { key:'platform', label:'Platform / Game', type:'text', placeholder:'Twitch · PC', full:false },
+    { key:'imageUrl', label:'Image / thumbnail link', type:'text', placeholder:'https://...', full:true },
+    { key:'description', label:'Description (optional)', type:'textarea', placeholder:'A line or two about this clip, build, or achievement.', full:true },
+    { key:'link', label:'Link (optional)', type:'text', placeholder:'https://twitch.tv/...', full:true, hint:'Link to a VOD, clip, channel, or game page.' }
+  ]
+};
+
+function openItemForm(section, itemId){
+  const holder = document.getElementById(section + 'FormHolder');
+  const item = itemId ? state[section].find(i=>i.id===itemId) : null;
+  const fields = FORM_FIELDS[section];
+
+  const wrap = document.createElement('div');
+  wrap.className = 'form-card';
+  let html = `<div class="form-grid">`;
+  fields.forEach(f=>{
+    const val = item ? (item[f.key] || '') : '';
+    html += `<div class="field ${f.full ? 'full' : ''}">
+      <label>${f.label}</label>
+      ${f.type === 'textarea'
+        ? `<textarea data-key="${f.key}" placeholder="${f.placeholder}">${escapeHtml(val)}</textarea>`
+        : `<input data-key="${f.key}" type="text" placeholder="${f.placeholder}" value="${escapeAttr(val)}">`
+      }
+      ${f.hint ? `<span class="hint">${f.hint}</span>` : ''}
+    </div>`;
+  });
+  html += `</div>
+    <div class="form-actions">
+      <button class="btn-primary" id="formSave">${item ? 'Save changes' : 'Add'}</button>
+      <button class="btn-ghost" id="formCancel">Cancel</button>
+    </div>`;
+  wrap.innerHTML = html;
+  holder.innerHTML = '';
+  holder.appendChild(wrap);
+  wrap.scrollIntoView({ behavior:'smooth', block:'center' });
+
+  wrap.querySelector('#formCancel').onclick = ()=>{ holder.innerHTML = ''; };
+  wrap.querySelector('#formSave').onclick = async ()=>{
+    const newItem = item ? { ...item } : { id: uid() };
+    fields.forEach(f=>{
+      const el = wrap.querySelector(`[data-key="${f.key}"]`);
+      newItem[f.key] = el.value.trim();
+    });
+    if(!item){
+      state[section].push(newItem);
+    } else {
+      const idx = state[section].findIndex(i=>i.id===item.id);
+      state[section][idx] = newItem;
+    }
+    await storageSet(KEYS[section], state[section]);
+    holder.innerHTML = '';
+    renderSite();
+    renderDashboardLists();
+    showToast(item ? 'Saved changes' : 'Added');
+  };
+}
+
+async function deleteItem(section, itemId){
+  state[section] = state[section].filter(i=>i.id !== itemId);
+  await storageSet(KEYS[section], state[section]);
+  renderSite();
+  renderDashboardLists();
+  showToast('Deleted');
+}
+
+/* ===================== PROFILE FORM ===================== */
+function fillProfileForm(){
+  document.getElementById('p_name').value = state.profile.name || '';
+  document.getElementById('p_tagline').value = state.profile.tagline || '';
+  document.getElementById('p_tags').value = state.profile.tags || '';
+  document.getElementById('p_copy').value = state.profile.copy || '';
+  document.getElementById('p_socials').value = state.profile.socials || '';
+}
+
+document.getElementById('saveProfile').addEventListener('click', async ()=>{
+  state.profile = {
+    name: document.getElementById('p_name').value.trim() || 'RION',
+    tagline: document.getElementById('p_tagline').value.trim(),
+    tags: document.getElementById('p_tags').value.trim(),
+    copy: document.getElementById('p_copy').value.trim() || '© RION',
+    socials: document.getElementById('p_socials').value
+  };
+  await storageSet(KEYS.profile, state.profile);
+  renderSite();
+  showToast('Profile saved');
+});
+
+/* ===================== NAV: edit toggle / dashboard / tabs ===================== */
+const editToggle = document.getElementById('editToggle');
+const siteEl = document.getElementById('site');
+const dashEl = document.getElementById('dashboard');
+
+function goToDashboard(tabName){
+  siteEl.classList.add('hide');
+  dashEl.classList.add('show');
+  editToggle.classList.add('active');
+  editToggle.textContent = '✓ Editing';
+  document.body.classList.add('editing');
+  if(tabName) switchTab(tabName);
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+function goToSite(){
+  siteEl.classList.remove('hide');
+  dashEl.classList.remove('show');
+  editToggle.classList.remove('active');
+  editToggle.textContent = '✎ Edit site';
+  document.body.classList.remove('editing');
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+editToggle.addEventListener('click', ()=>{
+  if(dashEl.classList.contains('show')) goToSite();
+  else goToDashboard();
+});
+document.getElementById('backToSite').addEventListener('click', goToSite);
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.dash-panel').forEach(p=>p.classList.toggle('active', p.id === 'panel-' + name));
+}
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>switchTab(t.dataset.tab));
+});
+
+document.getElementById('addSongBtn').addEventListener('click', ()=>openItemForm('songs', null));
+document.getElementById('addArtBtn').addEventListener('click', ()=>openItemForm('art', null));
+document.getElementById('addGamingBtn').addEventListener('click', ()=>openItemForm('gaming', null));
+
+/* ===================== INIT ===================== */
+async function init(){
+  state.profile = await storageGet(KEYS.profile, DEFAULTS.profile);
+  state.songs = await storageGet(KEYS.songs, []);
+  state.art = await storageGet(KEYS.art, []);
+  state.gaming = await storageGet(KEYS.gaming, []);
+
+  renderSite();
+  renderDashboardLists();
+  fillProfileForm();
+}
+init();
+</script>
+</body>
+</html>
